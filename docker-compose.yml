@@ -1,0 +1,75 @@
+name: multica-opencode
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: multica
+      POSTGRES_USER: ${POSTGRES_USER:-multica}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-multica_secret_pass}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-multica} -d multica"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  multica-backend:
+    image: ghcr.io/multica-ai/multica-backend:${MULTICA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      APP_ENV: production
+      PORT: "8080"
+      DATABASE_URL: postgres://${POSTGRES_USER:-multica}:${POSTGRES_PASSWORD:-multica_secret_pass}@postgres:5432/multica?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (e.g. openssl rand -hex 32)}
+      FRONTEND_ORIGIN: http://localhost:3000
+      APP_URL: http://localhost:3000
+      ALLOW_SIGNUP: "true"
+    volumes:
+      - multica_uploads:/app/data/uploads
+
+  multica-web:
+    image: ghcr.io/multica-ai/multica-web:${MULTICA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - multica-backend
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8080
+      BACKEND_INTERNAL_URL: http://multica-backend:8080
+
+  agent-runtime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - multica-backend
+    environment:
+      # OpenRouter API key for OpenCode
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}
+      # Multica server endpoints (internal Docker network)
+      MULTICA_SERVER_URL: http://multica-backend:8080
+      MULTICA_APP_URL: http://multica-web:3000
+    volumes:
+      # Host repo/coding directory mounted into the container
+      - ${HOST_REPO_PATH:-./workspace}:/workspace
+      # Persist Multica daemon login/profile & OpenCode config across restarts
+      - multica_agent_state:/home/agent/.multica
+      - opencode_config:/home/agent/.config/opencode
+    # Keep container running while the Multica daemon executes in the foreground
+    command: ["sh", "-c", "multica daemon start --foreground || tail -f /dev/null"]
+
+volumes:
+  pgdata:
+  multica_uploads:
+  multica_agent_state:
+  opencode_config:
