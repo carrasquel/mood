@@ -153,3 +153,19 @@ The Multica daemon executes tasks by spawning the agent CLI process locally agai
 
 ### Why include PostgreSQL with `pgvector`?
 PostgreSQL with `pgvector` is battle-tested open-source infrastructure. Multica relies on it as its core data store for workspaces, issues, agent runs, and semantic search over issues and reusable skills—keeping the entire data layer open, fast, and self-contained.
+
+---
+
+## Licensing & Usage Disclaimer
+
+MOOD Stack is a Docker Compose orchestration template that brings together open-source, source-available, and external API services. While this repository's configuration files (`docker-compose.yml`, `Dockerfile`, `Makefile`, and documentation) are provided as an open template, **each underlying component is governed by its own license and terms of use**:
+
+| Component | License / Terms | Key Permissions & Limitations |
+| :--- | :--- | :--- |
+| **Multica** (`multica-backend`, `multica-web`) | **Multica License** *(Source-Available: Apache 2.0 + Additional Conditions)* | **Allowed:** Free to self-host and run for internal personal, startup, or company use (unlimited internal seats/agents).<br>**Restricted:** You may **not** offer Multica as a hosted/managed SaaS to external third parties, embed it into a third-party commercial product without a commercial license, or remove/alter Multica UI branding and copyright notices. Enterprise directories (`ee/`) are excluded. |
+| **Multica CLI** (`multica`) | **MIT License** *(Open Source)* | Permissive open-source license; subject to Multica License attribution rules when connecting to or building headless integrations on top of the Multica server. |
+| **OpenCode** (`opencode-ai`) | **MIT License** *(Open Source)* | Free to use, modify, and self-host for personal or commercial workflows. |
+| **PostgreSQL & `pgvector`** | **PostgreSQL License** *(Open Source)* | Permissive open-source license with no commercial hosting restrictions. |
+| **OpenRouter** | **External Cloud API** *(Proprietary Service)* | Usage is governed by OpenRouter's Terms of Service and the individual model licenses/policies of whichever upstream model routes your request (including `openrouter/openrouter/free`). |
+
+> **Disclaimer:** This summary is provided for developer convenience and does not constitute legal advice. Always review the upstream `LICENSE` files in each component's repository—especially the [Multica License](https://github.com/multica-ai/multica/blob/main/LICENSE)—before deploying MOOD Stack in production or offering services to third parties.
