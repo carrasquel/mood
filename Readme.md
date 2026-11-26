@@ -13,8 +13,8 @@ Instead of running coding agents locally on individual laptops with fragmented A
 | Service | Purpose |
 | :--- | :--- |
 | **`postgres`** | PostgreSQL 17 with `pgvector` storing workspaces, issues, agent states, and run history. |
-| **`multica-backend`** | The Multica API server and task orchestration engine (`http://localhost:8080`). |
-| **`multica-web`** | The Multica web dashboard for managing boards, issues, and agent assignments (`http://localhost:3000`). |
+| **`multica-backend`** | The Multica API server and task orchestration engine (`http://localhost:7480`). |
+| **`multica-web`** | The Multica web dashboard for managing boards, issues, and agent assignments (`http://localhost:7430`). |
 | **`agent-runtime`** | Custom runtime container bundling the `multica` daemon and `opencode` CLI, wired to OpenRouter and your mounted codebase at `/workspace`. |
 
 ---
@@ -39,8 +39,8 @@ Once the installer finishes, the following Docker Compose services will be runni
 
 | Service | Host Port / Access | Role |
 | :--- | :--- | :--- |
-| **`multica-web`** | **`http://localhost:3000`** | Web dashboard for boards, issues, team setup, and live agent execution logs. |
-| **`multica-backend`** | **`http://localhost:8080`** | Core Multica REST API and task orchestration engine (also exposes `/health`). |
+| **`multica-web`** | **`http://localhost:7430`** | Web dashboard for boards, issues, team setup, and live agent execution logs. |
+| **`multica-backend`** | **`http://localhost:7480`** | Core Multica REST API and task orchestration engine (also exposes `/health`). |
 | **`postgres`** | **`localhost:5432`** *(internal network)* | PostgreSQL 17 with `pgvector` storing workspaces, issues, agent states, and run history. |
 | **`agent-runtime`** | *No exposed ports (background daemon)* | Runs the `multica` daemon and `opencode` CLI, wired to OpenRouter and your mounted host repo at `/workspace`. |
 
@@ -97,7 +97,7 @@ This builds the `agent-runtime` image (installing `opencode-ai` and the `multica
 
 ### 4. Log In to the Multica Web UI
 
-1. Open **[http://localhost:3000](http://localhost:3000)** in your browser and enter your email address to create an account.
+1. Open **[http://localhost:7430](http://localhost:7430)** in your browser and enter your email address to create an account.
 2. Because this local setup does not require an external SMTP server, retrieve your 6-digit verification code from the backend container logs:
    ```bash
    make multica-token
