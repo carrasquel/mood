@@ -2,7 +2,7 @@
 
 ## Self-Hosted Multica + OpenCode Runtime
 
-Welcome to the MOOD Stack (Multica + OpenCode + OpenRouter + Docker), our self-hosted AI engineering workspace. This repository packages **Multica** (our AI project management and task orchestration platform) together with **OpenCode** (our autonomous coding agent CLI) inside a reproducible Docker Compose stack.
+Welcome to the MOOD Stack (**Multica** + **OpenCode** + **OpenRouter** + **Docker**), our self-hosted AI engineering workspace. This repository packages **Multica** (our AI project management and task orchestration platform) together with **OpenCode** (our autonomous coding agent CLI) inside a reproducible Docker Compose stack.
 
 Instead of running coding agents locally on individual laptops with fragmented API keys and environments, this setup provides a shared, self-hosted control plane where you can assign issues to AI agents, track execution in real time, and let them read, edit, and commit code directly against a mounted repository workspace using OpenRouter models.
 
