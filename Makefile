@@ -46,7 +46,7 @@ install:
 	@echo "\n--- Building and starting Docker services ---"
 	@$(MAKE) build
 	@echo "\n--- Multica Account & Token Setup ---"
-	@echo "1. Open http://localhost:3000 in your browser and enter your email."
+	@echo "1. Open http://localhost:$${MULTICA_WEB_PORT:-7430} in your browser and enter your email."
 	@read -r -p "2. Press Enter here once you have requested the login code..." _
 	@$(MAKE) login-code
 	@echo "3. Enter that code in the browser, create your workspace, and generate a Personal Access Token (Settings -> API Token)."
