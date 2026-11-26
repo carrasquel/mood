@@ -29,6 +29,31 @@ Instead of running coding agents locally on individual laptops with fragmented A
 
 ## Quick Start
 
+Run the interactive installer to configure `.env`, build the stack, pair the **Multica** daemon, and configure **OpenCode**:
+
+```bash
+make install
+```
+
+Once the installer finishes, the following Docker Compose services will be running in the background:
+
+| Service | Host Port / Access | Role |
+| :--- | :--- | :--- |
+| **`multica-web`** | **`http://localhost:3000`** | Web dashboard for boards, issues, team setup, and live agent execution logs. |
+| **`multica-backend`** | **`http://localhost:8080`** | Core Multica REST API and task orchestration engine (also exposes `/health`). |
+| **`postgres`** | **`localhost:5432`** *(internal network)* | PostgreSQL 17 with `pgvector` storing workspaces, issues, agent states, and run history. |
+| **`agent-runtime`** | *No exposed ports (background daemon)* | Runs the `multica` daemon and `opencode` CLI, wired to OpenRouter and your mounted host repo at `/workspace`. |
+
+> **Linux / WSL2 Permission Note:** The `agent-runtime` container runs as non-root user `agent` (UID `1000`). Ensure your `HOST_REPO_PATH` directory is owned by or writable by UID `1000` so OpenCode can modify files and create Git commits.
+
+---
+
+Or you can follow the step by step installation process.
+
+## Manual Setup (Step-by-Step)
+
+If you prefer to configure and start the stack manually instead of using `make install`:
+
 ### 1. Configure Environment Variables
 
 Copy the example environment file and fill in your values:
@@ -122,12 +147,15 @@ To use a different model, edit `~/.config/opencode/opencode.json` inside the con
 
 | Command | Description |
 | :--- | :--- |
+| `make install` | Interactive end-to-end setup: configures `.env`, builds containers, assists with login/token pairing, and sets the OpenCode model. |
 | `make build` | Builds the runtime container and starts all Docker Compose services in detached mode. |
 | `make multica-token` | Prints the 6-digit email verification code from `multica-backend` logs. |
 | `make multica-login` | Authenticates the `agent-runtime` daemon with your Personal Access Token and restarts it. |
 | `make multica-interactive-login` | Authenticates the `agent-runtime` daemon with your Personal Access Token from terminal and restarts it. |
 | `make verify-opencode` | Checks the Multica daemon status and confirms `opencode` is detected in `PATH`. |
 | `make default-model` | Writes the default OpenRouter model configuration to `~/.config/opencode/opencode.json`. |
+| `make set-model` | Prompts for an OpenRouter model ID, updates `.env`, and applies it to OpenCode. |
+| `make set-openrouter-key` | Prompts for a new OpenRouter API key, updates `.env`, and recreates `agent-runtime`. |
 
 ---
 
