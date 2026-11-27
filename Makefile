@@ -1,7 +1,12 @@
 -include .env
 OPENROUTER_MODEL ?= openrouter/openrouter/free
 
+.PHONY: install build multica-token multica-login multica-interactive-login \
+        verify-opencode default-model set-model set-openrouter-key \
+        install-ub-mode logs down
+
 install:
+	@stty echo 2>/dev/null || true
 	@echo "=== MOOD Stack Interactive Setup ==="
 	@if [ ! -f .env ]; then \
 		if [ -f .env.example ]; then cp .env.example .env; else touch .env; fi; \
@@ -18,61 +23,67 @@ install:
 	fi
 	@if ! grep -q '^POSTGRES_PASSWORD=.\+' .env; then \
 		PG_PASS=$$(openssl rand -hex 16 2>/dev/null || head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n'); \
-		echo "POSTGRES_PASSWORD=$$PG_PASS" >> .env; \
+		if grep -q '^POSTGRES_PASSWORD=' .env; then \
+			sed -i.bak "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$$PG_PASS|" .env && rm -f .env.bak; \
+		else \
+			echo "POSTGRES_PASSWORD=$$PG_PASS" >> .env; \
+		fi; \
 		echo "Generated POSTGRES_PASSWORD."; \
 	fi
-	@stty -echo 2>/dev/null || true; \
-	printf "1/3 Paste OpenRouter API key: "; \
-	read -r API_KEY; \
-	RC=$$?; \
-	stty echo 2>/dev/null || true; \
-	echo ""; \
-	if [ $$RC -ne 0 ] || [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi && \
+	@printf "1/3 Paste OpenRouter API key: "; \
+	read -r API_KEY </dev/tty; \
+	if [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi; \
 	if grep -q '^OPENROUTER_API_KEY=' .env; then \
 		sed -i.bak "s|^OPENROUTER_API_KEY=.*|OPENROUTER_API_KEY=$$API_KEY|" .env && rm -f .env.bak; \
 	else \
 		echo "OPENROUTER_API_KEY=$$API_KEY" >> .env; \
 	fi
-	@read -r -p "2/3 Enter OpenRouter model [openrouter/openrouter/free]: " MODEL && \
-	MODEL=$${MODEL:-openrouter/openrouter/free} && \
+	@printf "2/3 Enter OpenRouter model [openrouter/openrouter/free]: "; \
+	read -r MODEL </dev/tty; \
+	MODEL=$${MODEL:-openrouter/openrouter/free}; \
 	if grep -q '^OPENROUTER_MODEL=' .env; then \
 		sed -i.bak "s|^OPENROUTER_MODEL=.*|OPENROUTER_MODEL=$$MODEL|" .env && rm -f .env.bak; \
 	else \
 		echo "OPENROUTER_MODEL=$$MODEL" >> .env; \
 	fi
-	@read -r -p "3/3 Enter host repository path to mount [./workspace]: " REPO_PATH && \
-	REPO_PATH=$${REPO_PATH:-./workspace} && \
-	mkdir -p "$$REPO_PATH" && \
+	@printf "3/3 Enter host repository path to mount [./workspace]: "; \
+	read -r REPO_PATH </dev/tty; \
+	REPO_PATH=$${REPO_PATH:-./workspace}; \
+	mkdir -p "$$REPO_PATH"; \
 	if grep -q '^HOST_REPO_PATH=' .env; then \
 		sed -i.bak "s|^HOST_REPO_PATH=.*|HOST_REPO_PATH=$$REPO_PATH|" .env && rm -f .env.bak; \
 	else \
 		echo "HOST_REPO_PATH=$$REPO_PATH" >> .env; \
 	fi
-	@echo "\n--- Building and starting Docker services ---"
+	@printf "\n--- Building and starting Docker services ---\n"
 	@$(MAKE) build
-	@echo "\n--- Multica Account & Token Setup ---"
-	@echo "1. Open http://localhost:$${MULTICA_WEB_PORT:-7430} in your browser and enter your email."
-	@read -r -p "2. Press Enter here once you have requested the login code..." _
+	@printf "\n--- Multica Account & Token Setup ---\n"
+	@echo "1. Open http://localhost:$${MULTICA_WEB_PORT:-7430}/login in your browser and enter your email."
+	@printf "2. Press Enter here once you have requested the login code..."; \
+	read -r _ </dev/tty
 	@$(MAKE) multica-token
 	@echo "3. Enter that code in the browser, create your workspace, and generate a Personal Access Token (Settings -> API Token)."
-	@$(MAKE) multica-login
-	@echo "\n--- Configuring OpenCode Model ---"
+	@$(MAKE) multica-interactive-login
+	@printf "\n--- Configuring OpenCode Model & ub-mode Skill ---\n"
 	@$(MAKE) default-model
+	@$(MAKE) install-ub-mode
 	@$(MAKE) verify-opencode
-	@echo "\n=== MOOD Stack installation complete! ==="
+	@printf "\n=== MOOD Stack installation complete! ===\n"
 
 build:
 	docker compose up -d --build
 
 multica-token:
-	docker compose logs multica-backend | grep "Verification code"
+	@docker compose logs multica-backend | GREP_COLORS='mt=01;32' grep --color=always -E "Verification code.*|[0-9]{6}$$"
 
 multica-login:
 	docker compose exec agent-runtime multica login --server-url http://multica-backend:8080 --token <YOUR_TOKEN>
 	docker compose restart agent-runtime
 
 multica-interactive-login:
-	@read -r -p "Paste Multica token: " TOKEN && \
+	@printf "Paste Multica token: "; \
+	read -r TOKEN </dev/tty; \
+	if [ -z "$$TOKEN" ]; then echo "Token cannot be empty."; exit 1; fi; \
 	docker compose exec -T agent-runtime multica login --server-url http://multica-backend:8080 --token "$$TOKEN" && \
 	docker compose restart agent-runtime
 
@@ -80,34 +91,28 @@ verify-opencode:
 	docker compose exec agent-runtime multica daemon status
 
 default-model:
-	docker compose exec -T -e OPENROUTER_MODEL="$(OPENROUTER_MODEL)" agent-runtime sh -c 'cat <<EOF > ~/.config/opencode/opencode.json
-	{
-	  "\$schema": "https://opencode.ai/config.json",
-	  "model": "$$OPENROUTER_MODEL"
-	}
-	EOF'
+	docker compose exec -T -e OPENROUTER_MODEL="$(OPENROUTER_MODEL)" agent-runtime sh -c \
+		'mkdir -p ~/.config/opencode && printf "{\n  \"\$$schema\": \"https://opencode.ai/config.json\",\n  \"model\": \"%s\"\n}\n" "$$OPENROUTER_MODEL" > ~/.config/opencode/opencode.json'
 
 set-model:
-	@read -r -p "Enter OpenRouter model (e.g. openrouter/openrouter/free or openrouter/anthropic/claude-sonnet-4): " MODEL && \
-	if [ -z "$$MODEL" ]; then echo "Model cannot be empty."; exit 1; fi && \
+	@printf "Enter OpenRouter model (e.g. openrouter/openrouter/free or openrouter/anthropic/claude-sonnet-4): "; \
+	read -r MODEL </dev/tty; \
+	if [ -z "$$MODEL" ]; then echo "Model cannot be empty."; exit 1; fi; \
 	if [ -f .env ]; then \
 		if grep -q '^OPENROUTER_MODEL=' .env; then \
 			sed -i.bak "s|^OPENROUTER_MODEL=.*|OPENROUTER_MODEL=$$MODEL|" .env && rm -f .env.bak; \
 		else \
 			echo "OPENROUTER_MODEL=$$MODEL" >> .env; \
 		fi; \
-	fi && \
-	docker compose exec -T -e OPENROUTER_MODEL="$$MODEL" agent-runtime sh -c 'cat <<EOF > ~/.config/opencode/opencode.json
-	{
-	  "\$schema": "https://opencode.ai/config.json",
-	  "model": "$$OPENROUTER_MODEL"
-	}
-	EOF' && \
+	fi; \
+	docker compose exec -T -e OPENROUTER_MODEL="$$MODEL" agent-runtime sh -c \
+		'mkdir -p ~/.config/opencode && printf "{\n  \"\$$schema\": \"https://opencode.ai/config.json\",\n  \"model\": \"%s\"\n}\n" "$$OPENROUTER_MODEL" > ~/.config/opencode/opencode.json' && \
 	echo "Updated OpenCode model to $$MODEL"
 
 set-openrouter-key:
-	@read -r -s -p "Paste OpenRouter API key: " API_KEY && echo "" && \
-	if [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi && \
+	@printf "Paste OpenRouter API key: "; \
+	read -r API_KEY </dev/tty; \
+	if [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi; \
 	if [ -f .env ]; then \
 		if grep -q '^OPENROUTER_API_KEY=' .env; then \
 			sed -i.bak "s|^OPENROUTER_API_KEY=.*|OPENROUTER_API_KEY=$$API_KEY|" .env && rm -f .env.bak; \
@@ -116,7 +121,7 @@ set-openrouter-key:
 		fi; \
 	else \
 		echo "OPENROUTER_API_KEY=$$API_KEY" > .env; \
-	fi && \
+	fi; \
 	docker compose up -d --no-deps --force-recreate agent-runtime && \
 	echo "Updated OPENROUTER_API_KEY and recreated agent-runtime."
 
