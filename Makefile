@@ -3,7 +3,8 @@ OPENROUTER_MODEL ?= openrouter/openrouter/free
 
 .PHONY: install build multica-token multica-login multica-interactive-login \
         verify-opencode default-model set-model set-openrouter-key \
-        install-ub-mode sync-agents create-jarvis logs down
+        install-ub-mode sync-agents create-jarvis install-graphify \
+				graphify-workspace logs down
 
 install:
 	@stty echo 2>/dev/null || true
@@ -161,6 +162,23 @@ create-jarvis:
 			--runtime-id "$$RUNTIME_ID" \
 			--description "Default engineering agent backed by OpenCode" \
 			--instructions "Follow AGENTS.md and ub-mode rules. Keep changes focused, test thoroughly, and report clearly."'
+
+install-graphify:
+	@docker compose exec -T agent-runtime sh -c '\
+		if command -v uv >/dev/null 2>&1; then \
+			uv tool install graphifyy; \
+		elif command -v pipx >/dev/null 2>&1; then \
+			pipx install graphifyy; \
+		else \
+			pip install --break-system-packages graphifyy; \
+		fi && \
+		cd /workspace && \
+		graphify install --project || graphify install'
+	@echo "Installed graphify CLI and project integration in /workspace."
+
+graphify-workspace:
+	@docker compose exec -T agent-runtime sh -c 'cd /workspace && graphify .'
+	@echo "Generated knowledge graph in ./workspace/graphify-out."
 
 logs:
 	@docker compose logs -f

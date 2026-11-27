@@ -13,6 +13,10 @@ Every time you write, modify, refactor, or fix code, first load skill `ub-mode` 
 - Primary project workspace is mounted at `/workspace` (mapped from `HOST_REPO_PATH` on the host).
 - You are running inside the `agent-runtime` Docker container on Debian/Linux with Python, Node.js, and Git available.
 - Keep secrets in `.env` and never hardcode API keys, tokens, or credentials into source files or commits.
+- Your workspace root is `/workspace`, which is bind-mounted from `HOST_REPO_PATH` (default `./workspace`) on the host.
+- Always create new projects, apps, and files inside `/workspace` (for example, `/workspace/todo-flask`)—never in `/tmp`, `/root`, or your home directory—so files persist and appear immediately in `./workspace` on the host.
+- If a task starts in another directory, run `cd /workspace` first.
+- When mapping or querying the codebase with Graphify, always run from `/workspace` (`graphify .` or `graphify query "..."`) so outputs stay in `/workspace/graphify-out/` and appear in `./workspace` on the host.
 
 ## Test Ports & Local Servers
 When running web apps, Flask apps, APIs, or local servers for testing:
