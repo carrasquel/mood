@@ -21,8 +21,13 @@ install:
 		echo "POSTGRES_PASSWORD=$$PG_PASS" >> .env; \
 		echo "Generated POSTGRES_PASSWORD."; \
 	fi
-	@read -r -s -p "1/3 Paste OpenRouter API key: " API_KEY && echo "" && \
-	if [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi && \
+	@stty -echo 2>/dev/null || true; \
+	printf "1/3 Paste OpenRouter API key: "; \
+	read -r API_KEY; \
+	RC=$$?; \
+	stty echo 2>/dev/null || true; \
+	echo ""; \
+	if [ $$RC -ne 0 ] || [ -z "$$API_KEY" ]; then echo "API key cannot be empty."; exit 1; fi && \
 	if grep -q '^OPENROUTER_API_KEY=' .env; then \
 		sed -i.bak "s|^OPENROUTER_API_KEY=.*|OPENROUTER_API_KEY=$$API_KEY|" .env && rm -f .env.bak; \
 	else \
@@ -48,7 +53,7 @@ install:
 	@echo "\n--- Multica Account & Token Setup ---"
 	@echo "1. Open http://localhost:$${MULTICA_WEB_PORT:-7430} in your browser and enter your email."
 	@read -r -p "2. Press Enter here once you have requested the login code..." _
-	@$(MAKE) login-code
+	@$(MAKE) multica-token
 	@echo "3. Enter that code in the browser, create your workspace, and generate a Personal Access Token (Settings -> API Token)."
 	@$(MAKE) multica-login
 	@echo "\n--- Configuring OpenCode Model ---"
