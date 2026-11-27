@@ -56,6 +56,11 @@ services:
     restart: unless-stopped
     depends_on:
       - multica-backend
+    ports:
+      - "127.0.0.1:5000:5000"       # Flask default dev port
+      - "127.0.0.1:8000:8000"       # FastAPI / Python HTTP / Uvicorn
+      - "127.0.0.1:5173:5173"       # Vite / frontend dev server
+      - "127.0.0.1:7501-7510:7501-7510" # 10 extra fixed ports for ad-hoc test services
     environment:
       # OpenRouter API key for OpenCode
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set OPENROUTER_API_KEY in .env}

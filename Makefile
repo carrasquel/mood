@@ -3,7 +3,7 @@ OPENROUTER_MODEL ?= openrouter/openrouter/free
 
 .PHONY: install build multica-token multica-login multica-interactive-login \
         verify-opencode default-model set-model set-openrouter-key \
-        install-ub-mode logs down
+        install-ub-mode sync-agents create-jarvis logs down
 
 install:
 	@stty echo 2>/dev/null || true
@@ -140,12 +140,14 @@ install-ub-mode:
 	@docker compose exec -T agent-runtime sh -c '\
 		mkdir -p ~/.config/opencode/skills/ub-mode && \
 		curl -fsSL https://raw.githubusercontent.com/unclebob/ub-mode/master/SKILL.md \
-			-o ~/.config/opencode/skills/ub-mode/SKILL.md && \
-		touch ~/.config/opencode/AGENTS.md && \
-		if ! grep -q "ub-mode" ~/.config/opencode/AGENTS.md; then \
-			printf "\n## ub-mode — mandatory when writing code\nEvery time you write, modify, refactor, or fix code, first load skill ub-mode (id: ub-mode) and follow its rules: First Make it Work -> Then Make it Right -> Practice.\n" >> ~/.config/opencode/AGENTS.md; \
-		fi'
-	@echo "Installed ub-mode skill and AGENTS.md rule in agent-runtime."
+			-o ~/.config/opencode/skills/ub-mode/SKILL.md'
+	@$(MAKE) sync-agents
+	@echo "Installed ub-mode skill in agent-runtime."
+
+sync-agents:
+	@if [ ! -f AGENTS.md ]; then echo "AGENTS.md not found in project root."; exit 1; fi
+	@docker compose exec -T agent-runtime sh -c 'mkdir -p ~/.config/opencode && cat > ~/.config/opencode/AGENTS.md' < AGENTS.md
+	@echo "Synced AGENTS.md to ~/.config/opencode/AGENTS.md in agent-runtime."
 
 create-jarvis:
 	@docker compose exec -T agent-runtime sh -c '\
