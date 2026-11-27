@@ -58,7 +58,17 @@ install:
 	@printf "\n--- Building and starting Docker services ---\n"
 	@$(MAKE) build
 	@printf "\n--- Multica Account & Token Setup ---\n"
-	@echo "1. Open http://localhost:$${MULTICA_WEB_PORT:-7430}/login in your browser and enter your email."
+	@URL="http://localhost:$${MULTICA_WEB_PORT:-7430}/login"; \
+	echo "1. Open $$URL in your browser and enter your email."; \
+	if command -v wslview >/dev/null 2>&1; then \
+		wslview "$$URL" >/dev/null 2>&1 || true; \
+	elif command -v xdg-open >/dev/null 2>&1; then \
+		xdg-open "$$URL" >/dev/null 2>&1 || true; \
+	elif command -v open >/dev/null 2>&1; then \
+		open "$$URL" >/dev/null 2>&1 || true; \
+	elif command -v cmd.exe >/dev/null 2>&1; then \
+		cmd.exe /c start "" "$$URL" >/dev/null 2>&1 || true; \
+	fi
 	@printf "2. Press Enter here once you have requested the login code..."; \
 	read -r _ </dev/tty
 	@$(MAKE) multica-token
