@@ -134,6 +134,16 @@ To use a different model, edit `~/.config/opencode/opencode.json` inside the con
 
 ---
 
+### 7. Install **ub-mode** *(Optional)*
+
+Install Uncle Bob's `ub-mode` skill:
+
+```bash
+make install-ub-mode
+```
+
+---
+
 ## Creating Your First AI Agent
 
 1. In the Multica UI, go to **Team → New Agent**.
@@ -156,6 +166,7 @@ To use a different model, edit `~/.config/opencode/opencode.json` inside the con
 | `make default-model` | Writes the default OpenRouter model configuration to `~/.config/opencode/opencode.json`. |
 | `make set-model` | Prompts for an OpenRouter model ID, updates `.env`, and applies it to OpenCode. |
 | `make set-openrouter-key` | Prompts for a new OpenRouter API key, updates `.env`, and recreates `agent-runtime`. |
+| `make install-ub-mode` | Installs Uncle Bob's `ub-mode` skill into `agent-runtime` and enables automatic loading via `AGENTS.md`. |
 
 ---
 
@@ -182,6 +193,10 @@ The Multica daemon executes tasks by spawning the agent CLI process locally agai
 ### Why include PostgreSQL with `pgvector`?
 PostgreSQL with `pgvector` is battle-tested open-source infrastructure. Multica relies on it as its core data store for workspaces, issues, agent runs, and semantic search over issues and reusable skills—keeping the entire data layer open, fast, and self-contained.
 
+
+### Why include Uncle Bob's **`ub-mode`** skill?
+Autonomous coding agents often rush to patch symptoms, skip tests, or over-engineer changes. Adding `ub-mode` gives OpenCode an explicit, MIT-licensed engineering discipline—strict red-green-refactor TDD cycles, minimal root-cause fixes, and clean refactoring—before marking a Multica issue complete.
+
 ---
 
 ## Licensing & Usage Disclaimer
@@ -195,5 +210,6 @@ MOOD Stack is a Docker Compose orchestration template that brings together open-
 | **OpenCode** (`opencode-ai`) | **MIT License** *(Open Source)* | Free to use, modify, and self-host for personal or commercial workflows. |
 | **PostgreSQL & `pgvector`** | **PostgreSQL License** *(Open Source)* | Permissive open-source license with no commercial hosting restrictions. |
 | **OpenRouter** | **External Cloud API** *(Proprietary Service)* | Usage is governed by OpenRouter's Terms of Service and the individual model licenses/policies of whichever upstream model routes your request (including `openrouter/openrouter/free`). |
+| **`ub-mode`** (`unclebob/ub-mode`) | **MIT License** *(Open Source)* | Free to use, modify, and distribute for personal or commercial workflows. |
 
 > **Disclaimer:** This summary is provided for developer convenience and does not constitute legal advice. Always review the upstream `LICENSE` files in each component's repository—especially the [Multica License](https://github.com/multica-ai/multica/blob/main/LICENSE)—before deploying MOOD Stack in production or offering services to third parties.

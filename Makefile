@@ -114,3 +114,20 @@ set-openrouter-key:
 	fi && \
 	docker compose up -d --no-deps --force-recreate agent-runtime && \
 	echo "Updated OPENROUTER_API_KEY and recreated agent-runtime."
+
+install-ub-mode:
+	@docker compose exec -T agent-runtime sh -c '\
+		mkdir -p ~/.config/opencode/skills/ub-mode && \
+		curl -fsSL https://raw.githubusercontent.com/unclebob/ub-mode/master/SKILL.md \
+			-o ~/.config/opencode/skills/ub-mode/SKILL.md && \
+		touch ~/.config/opencode/AGENTS.md && \
+		if ! grep -q "ub-mode" ~/.config/opencode/AGENTS.md; then \
+			printf "\n## ub-mode — mandatory when writing code\nEvery time you write, modify, refactor, or fix code, first load skill ub-mode (id: ub-mode) and follow its rules: First Make it Work -> Then Make it Right -> Practice.\n" >> ~/.config/opencode/AGENTS.md; \
+		fi'
+	@echo "Installed ub-mode skill and AGENTS.md rule in agent-runtime."
+
+logs:
+	@docker compose logs -f
+
+down:
+	@docker compose down
