@@ -47,6 +47,7 @@ services:
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:${MULTICA_API_PORT:-7480}"
       BACKEND_INTERNAL_URL: http://multica-backend:8080
+      NEXT_PUBLIC_DEFAULT_LOCALE: en
 
   agent-runtime:
     build:

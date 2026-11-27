@@ -77,6 +77,7 @@ install:
 	@printf "\n--- Configuring OpenCode Model & ub-mode Skill ---\n"
 	@$(MAKE) default-model
 	@$(MAKE) install-ub-mode
+	@$(MAKE) create-jarvis
 	@$(MAKE) verify-opencode
 	@printf "\n=== MOOD Stack installation complete! ===\n"
 
@@ -145,6 +146,19 @@ install-ub-mode:
 			printf "\n## ub-mode — mandatory when writing code\nEvery time you write, modify, refactor, or fix code, first load skill ub-mode (id: ub-mode) and follow its rules: First Make it Work -> Then Make it Right -> Practice.\n" >> ~/.config/opencode/AGENTS.md; \
 		fi'
 	@echo "Installed ub-mode skill and AGENTS.md rule in agent-runtime."
+
+create-jarvis:
+	@docker compose exec -T agent-runtime sh -c '\
+		RUNTIME_ID=$$(multica runtime list 2>/dev/null | awk "/opencode/ {print \$$1; exit}"); \
+		if [ -z "$$RUNTIME_ID" ]; then \
+			echo "No OpenCode runtime detected yet. Check multica daemon status."; \
+			exit 1; \
+		fi; \
+		multica agent create \
+			--name "Jarvis" \
+			--runtime-id "$$RUNTIME_ID" \
+			--description "Default engineering agent backed by OpenCode" \
+			--instructions "Follow AGENTS.md and ub-mode rules. Keep changes focused, test thoroughly, and report clearly."'
 
 logs:
 	@docker compose logs -f
